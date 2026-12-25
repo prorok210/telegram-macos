@@ -125,7 +125,7 @@ component AdminRow(avatar, title, status, statusColor) {
 
 component Rights(list, current, enabled, all, guardRow) {
     Card {
-        for x, i in list key x.id {
+        for x, i in slice(list, 0, 16) key x.id {
             if count(x.subs) == 0 {
                 RightRow(id: x.id, title: label(x.id), count: "", on: all || contains(current, x.id), enabled: enabled, sub: false)
             } else {
@@ -133,7 +133,7 @@ component Rights(list, current, enabled, all, guardRow) {
             }
             if i < count(list) - 1 || guardRow { RowSeparator() }
             if count(x.subs) > 0 && contains(expanded, x.id) {
-                for s in x.subs key s {
+                for s in slice(x.subs, 0, 8) key s {
                     SubRightRow(id: s, title: label(s), on: all || contains(current, s), enabled: enabled)
                     RowSeparator(inset: 38)
                 }
@@ -230,6 +230,9 @@ on transferConfirmed() {
     }
 }
 
+func beginSave() { updating = true; busy = "save"; button = primaryButton() }
+func startTransfer() { channelAdmin.transfer(peerId, adminId, "transferred", l10n("Channel.Admin.TransferOwnership.Password.Title"), l10n("Channel.Admin.TransferOwnership.Password.Desc"), transferErrors()) }
+
 on transferChecked(e) {
     if transferError(e) != "" {
         busy = ""
@@ -239,7 +242,7 @@ on transferChecked(e) {
         channelAdmin.upgradeForTransfer(peerId, "transferUpgraded")
     } else {
         busy = ""
-        channelAdmin.transfer(peerId, adminId, "transferred", l10n("Channel.Admin.TransferOwnership.Password.Title"), l10n("Channel.Admin.TransferOwnership.Password.Desc"), transferErrors())
+        startTransfer()
     }
 }
 
@@ -254,7 +257,7 @@ on transferUpgraded(e, upgradedId) {
     busy = ""
     if e == "" {
         if upgradedId != nil { peerId = upgradedId }
-        channelAdmin.transfer(peerId, adminId, "transferred", l10n("Channel.Admin.TransferOwnership.Password.Title"), l10n("Channel.Admin.TransferOwnership.Password.Desc"), transferErrors())
+        startTransfer()
     } else if e == "convert.tooManyChannels" { ui.open("channel.inactive", ["reason": "Upgrade.ChannelsTooMuch"], "modal") }
     else { ui.info(l10n("UnknownError")) }
 }
@@ -277,22 +280,16 @@ on saveChannel() {
         if flags == nil && participant.kind == "member" && !participant.admin { flags = within(info.mask, rights()) }
         if flags == nil && rank != initialRank { flags = participant.rights }
         if flags != nil {
-            updating = true
-            busy = "save"
-            button = primaryButton()
+            beginSave()
             channelAdmin.update(peerId, adminId, "saved", flags, rank, guardBotOn())
         } else if guardBotOn() {
-            updating = true
-            busy = "save"
-            button = primaryButton()
+            beginSave()
             channelAdmin.joinRequests(peerId, adminId, "saved", true)
         } else {
             ui.done()
         }
     } else if canEditRights() && info.admin.id != "" {
-        updating = true
-        busy = "save"
-        button = primaryButton()
+        beginSave()
         pending = within(info.mask, rights())
         if info.admin.bot { channelAdmin.update(peerId, adminId, "saved", pending, rank, guardBotOn()) } else { channelAdmin.addMember(peerId, adminId, "memberAdded") }
     }
@@ -310,14 +307,10 @@ on saveGroup() {
     let flags = rights()
     let isDefault = sameSet(flags, minus(info.mask, participant.admin ? ["addAdmins"] : ["addAdmins", "anonymous"]))
     if !guardBotOn() && !participant.admin && isDefault && rank == initialRank {
-        updating = true
-        busy = "save"
-        button = primaryButton()
+        beginSave()
         channelAdmin.addGroupAdmin(peerId, adminId, "saved")
     } else if guardBotOn() || !isDefault || rank != initialRank {
-        updating = true
-        busy = "save"
-        button = primaryButton()
+        beginSave()
         channelAdmin.upgrade(peerId, adminId, "saved", flags, rank, guardBotOn())
     } else {
         ui.done()

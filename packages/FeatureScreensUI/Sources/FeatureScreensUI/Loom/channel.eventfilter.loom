@@ -8,6 +8,7 @@ meta closeButton = true
 meta ready = "model"
 meta analytics = "peer_info.recent_actions.event_types"
 
+import "./feature.shared.loom"
 import account
 import peers
 import ui
@@ -22,14 +23,9 @@ state expanded = []
 
 func filterName(key) = l10n("ChannelEventFilter." + key)
 func toggle(values, id) = contains(values, id) ? filter(values, value => value != id) : values + [id]
-func adminTitle(peer) {
-    let user = peer.user
-    let name = (user?.firstName ?? "") + (user?.firstName != nil && user?.lastName != nil ? " " : "") + (user?.lastName ?? "")
-    return user == nil ? (peer.deleted ? l10n("Peer.DeletedUser") : (peer.title ? peer.title : (peer.phone ? peer.phone : " ")))
-        : user.anonymous ? l10n("ChatList.AuthorHidden")
-        : user.firstName == nil && user.lastName == nil ? l10n("Peer.DeletedUser")
-        : name ? name : (user.phone ? user.phone : " ")
-}
+func adminTitle(peer) = peer.user == nil
+    ? (peer.deleted ? l10n("Peer.DeletedUser") : (peer.title ? peer.title : (peer.phone ? peer.phone : " ")))
+    : featureUserTitle(peer.user, l10n("ChatList.AuthorHidden"), l10n("Peer.DeletedUser"))
 
 func administrators() {
     let bot = antiSpamBot

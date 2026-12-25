@@ -13,6 +13,7 @@ meta returnKey = "primary"
 meta ready = "setup"
 meta analytics = "boosts.giveaway_create"
 
+import "./feature.shared.loom"
 import app
 import format
 import giveaway
@@ -134,7 +135,7 @@ on channelConfirmed() {
 }
 on menu(id) {
     if id != setup.peer.id && any(channels, p => p.id == id) {
-        ui.menu("removeChannel", [["id": id, "title": l10n("Giveaway.Channels.Context.Remove"), "destructive": true, "icon": "menu_delete"]])
+        ui.menu("removeChannel", [featureMenuDanger(l10n("Giveaway.Channels.Context.Remove"), id, "menu_delete")])
     }
 }
 on removeChannel(id) {
@@ -237,7 +238,7 @@ component StarPackage(option, separator) {
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 0, alignment: .top) {
                     ZStack(alignment: .topLeading) {
-                        for i in range(starCount) key i {
+                        for i in slice(range(starCount), 0, 5) key i {
                             Media(i == 0 ? "lottie:star_currency_new" : "lottie:star_currency_part_new")
                                 .frame(width: 20, height: 20).offset(x: i * 3)
                         }
@@ -327,7 +328,7 @@ Screen {
             SectionGap()
             HeaderWithCount(title: l10n("Giveaway.Star.Options.Header"), detail: l10n("Giveaway.Quantity.Right_other", starOption().boosts))
             Card(trailing: more ? 1 : 0) {
-                for option, i in visible key option.id {
+                for option, i in slice(visible, 0, 32) key option.id {
                     StarPackage(option: option, separator: i < count(visible) - 1 || more)
                 }
                 if more {
@@ -357,7 +358,7 @@ Screen {
             SectionGap()
             Header(text: l10n(setup.group ? "Giveaway.Channels.Header.Group" : "Giveaway.Channels.Header"))
             Card(trailing: canAddChannel() ? 1 : 0) {
-                for peer, i in channels key peer.id {
+                for peer, i in slice(channels, 0, 32) key peer.id {
                     let sponsor = peer.id == setup.peer.id
                     let status = sponsor ? l10n(setup.group ? "Giveaway.Channels.BoostReceive.Group_other" : "Giveaway.Channels.BoostReceive_other", boosts()) : ""
                     PeerRow(id: peer.id, avatar: peer.avatar, title: peer.title, status: status).onTap { emit("menu", peer.id) }
@@ -433,7 +434,7 @@ Screen {
             Header(text: l10n("Giveaway.PaymentOptions.Title"))
             if count(options) > 0 {
                 Card(trailing: 0) {
-                    for product, i in options key product.months { Duration(product: product, separator: i < count(options) - 1) }
+                    for product, i in slice(options, 0, 16) key product.months { Duration(product: product, separator: i < count(options) - 1) }
                 }
             }
             Footer(text: l10n("Giveaway.PaymentOptions.Info"))

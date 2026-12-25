@@ -133,7 +133,7 @@ FillScreen(bottom: 0) {
                 List(spacing: 5) {
                     for row in range(ceil(count(choices) / 3)) key choices[row * 3].id {
                         HStack(spacing: 5) {
-                            for tile in slice(choices, row * 3, row * 3 + 3) key tile.id {
+                            for tile in slice(slice(choices, row * 3, row * 3 + 3), 0, 3) key tile.id {
                                 WallpaperTile(tile: tile, selected: tile.id == selection)
                             }
                         }.justify(.start)

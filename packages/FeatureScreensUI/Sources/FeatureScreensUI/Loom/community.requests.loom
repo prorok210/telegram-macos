@@ -9,20 +9,13 @@ meta height = 500
 meta analytics = "community.requests"
 requires account, communityId
 
+import "./feature.shared.loom"
 import peers
 import navigate
 import ui
 
 state communityId = ""
 state data = ["hasLoadedOnce": false, "banManageLinkedPeers": false, "requests": []] from peers.communityRequests(communityId)
-
-func fullUserName(peer) {
-    let first = peer.firstName
-    let last = peer.lastName
-    let name = first != nil && last != nil ? first + " " + last : (first ?? last)
-    let phone = peer.phone
-    return first == nil && last == nil ? l10n("Peer.DeletedUser") : (name ? name : (phone ? phone : " "))
-}
 
 func compactUserName(peer) {
     let first = peer.firstName
@@ -34,7 +27,7 @@ func compactUserName(peer) {
 func chatTitle(peer) {
     let title = peer.title
     return title ? title : (peer.user != nil
-        ? (peer.user.anonymous ? l10n("ChatList.AuthorHidden") : fullUserName(peer.user))
+        ? featureUserTitle(peer.user, l10n("ChatList.AuthorHidden"), l10n("Peer.DeletedUser"))
         : (peer == nil ? l10n("CommunityRequests.Unknown") : " "))
 }
 
@@ -89,6 +82,11 @@ on messageRequester(id) {
     }
 }
 
+component RequestActionButton(id, title, color, background, accept, peerId) {
+    TextButton(title: title, weight: "medium", color: color, background: background, radius: 999, padH: 10, padV: 6, scale: 1.03)
+        .pixelCenter().id(id).onTap { peers.reviewCommunityRequest(communityId, peerId, accept) }
+}
+
 component RequestRow(request, separator, suggestion, actions, privateStatus, privateSuffix) {
     let requester = requesterName(request.requester)
     let title = chatTitle(request.peer)
@@ -111,10 +109,8 @@ component RequestRow(request, separator, suggestion, actions, privateStatus, pri
                 }
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 8, alignment: .top) {
-                        TextButton(title: actions[0], weight: "medium", color: "text", background: "surface", radius: 999, padH: 10, padV: 6, scale: 1.03)
-                            .pixelCenter().id("decline-" + id).onTap { peers.reviewCommunityRequest(communityId, id, false) }
-                        TextButton(title: actions[1], weight: "medium", color: "accentText", background: "accent", radius: 999, padH: 10, padV: 6, scale: 1.03)
-                            .pixelCenter().id("add-" + id).onTap { peers.reviewCommunityRequest(communityId, id, true) }
+                        RequestActionButton(id: "decline-" + id, title: actions[0], color: "text", background: "surface", accept: false, peerId: id)
+                        RequestActionButton(id: "add-" + id, title: actions[1], color: "accentText", background: "accent", accept: true, peerId: id)
                     }
                 }.frame(height: 24).margin(top: 8)
             }.grow()

@@ -91,12 +91,12 @@ ZStack(alignment: .topLeading) {
     }.pixelCenter("round").padding(leading: 15, top: 18, trailing: 15).frame(width: 320)
     if !isEmpty(available) {
         Grid(columns: count(available), spacing: 10) {
-            for tab in available key tab.id {
+            for tab in slice(available, 0, 3) key tab.id {
                 SectionButton(tab, section == tab.id, count(available) > 1)
             }
         }.padding(leading: 15, top: 53, trailing: 15).frame(width: 320)
         Grid(columns: 4, spacing: 0) {
-            for peer in shown key peer.id {
+            for peer in slice(shown, 0, 8) key peer.id {
                 PeerTile(peer)
             }
         }.padding(leading: 15, top: 103, trailing: 15).frame(width: 320)

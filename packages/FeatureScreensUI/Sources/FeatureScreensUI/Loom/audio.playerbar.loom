@@ -371,7 +371,7 @@ component CompactTransport(bar, view, w) {
             PlayerTransport(part: "previous", view: view, style: "compact").onHover { emit("transportPointer", hovering) }.margin(leading: 9).id("previous")
             PlayerTransport(part: "next", view: view, style: "compact").onHover { emit("transportPointer", hovering) }.margin(leading: 59).id("next")
         }
-        for control in controls key control.id {
+        for control in slice(controls, 0, 8) key control.id {
             let active = control.id == "mode" ? bar.repeat != "none" : control.id != "close" && control.enabled
             MusicToggleButton(image: images[control.id], on: active, palette: ["transport": true])
                 .accessibility(control.id == "mode" ? l10n("DateSelector.Schedule.Repeat") : control.label, value: control.value, role: "button")
@@ -444,7 +444,7 @@ component PlayerBar(bar, geometry, artistFade) {
         } else {
             PlayerTransport(part: "previous", view: view).margin(leading: 10, top: 5).id("previous")
             PlayerTransport(part: "next", view: view).margin(leading: 84, top: 5).id("next")
-            for control in bar.controls key control.id {
+            for control in slice(bar.controls, 0, 8) key control.id {
                 let x = positions[control.id]
                 if control.id == "rate" {
                     PlayerRateIcon(control: control, rate: bar.rate ?? 1, x: x)

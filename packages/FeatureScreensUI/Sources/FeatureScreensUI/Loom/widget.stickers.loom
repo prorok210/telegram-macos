@@ -62,7 +62,7 @@ ZStack(alignment: .topLeading) {
             Label(text: l10n("EmptyChat.Stickers.Trending"), role: .textMedium).textAlign(.center).lineLimit(1)
             HStack(spacing: 0, alignment: .top) {
                 let width = cellWidth(shownPacks)
-                for p in shownPacks key str(p.id) { Pack(p: p, width: width) }
+                for p in slice(shownPacks, 0, 3) key str(p.id) { Pack(p: p, width: width) }
             }.frame(width: 290).fillHeight()
         }.frame(width: 290, height: 144).id("packs").margin(leading: 15, top: 103)
     }

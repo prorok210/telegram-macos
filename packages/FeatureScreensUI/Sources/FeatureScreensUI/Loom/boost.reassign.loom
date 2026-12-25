@@ -84,11 +84,7 @@ func reassigned(ok) {
         ui.done()
     } else {
         submitting = false
-        let eligible = map(eligibleSelected(), s => rowID(s))
-        if count(eligible) != count(selected) {
-            selected = filter(selected, id => contains(eligible, id))
-        }
-        canReassign = count(selected) > 0
+        refreshSelection()
         ui.info(l10n("UnknownError"))
     }
 }
@@ -107,7 +103,7 @@ FillScreen(bottom: 0) {
         let enabledRows = map(slots, slot => !coolingDown(slot))
         if count(slots) > 0 {
             Card(trailing: 0) {
-                for slot, i in slots key rowID(slot) {
+                for slot, i in slice(slots, 0, 64) key rowID(slot) {
                     ZStack(alignment: .bottom) {
                         PeerRow(id: rowID(slot), avatar: slot.avatar, title: slot.title, status: statuses[i],
                                 enabled: enabledRows[i], select: "left", picked: contains(selected, rowID(slot)), passLeft: true)

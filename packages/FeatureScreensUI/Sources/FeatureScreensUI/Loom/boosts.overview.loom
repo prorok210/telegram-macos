@@ -206,7 +206,7 @@ FillScreen(bottom: facts.onlyFeatures || (admin() && status.next != nil) ? 20 : 
         for level in levels() key level {
             VStack(spacing: 0) {
                 PerkLevel(level: level)
-                for entry in perks(level) key entry.kind {
+                for entry in slice(perks(level), 0, 16) key entry.kind {
                     HStack(spacing: 20) {
                         Picture(name: "icon.boostPerk." + entry.kind)
                         Label(text: entry.title, role: .textMedium).lineLimit(1)

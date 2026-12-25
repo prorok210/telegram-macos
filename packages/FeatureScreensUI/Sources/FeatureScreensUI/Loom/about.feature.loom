@@ -110,7 +110,7 @@ component Introduction(about, iconSize) {
                 }.fillWidth().pixelCenter()
             } else if b.kind == "features" {
                 VStack(spacing: 16, alignment: .leading) {
-                    for feature, index in about.features key index {
+                    for feature, index in slice(about.features, 0, 8) key index {
                         HStack(spacing: 0, alignment: .top) {
                             Icon(name: feature.icon).frame(width: iconSize, height: iconSize).accessibility("", role: "none")
                             Spacer().frame(width: 40 - iconSize)
