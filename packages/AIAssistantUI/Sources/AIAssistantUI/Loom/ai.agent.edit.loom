@@ -26,18 +26,14 @@ func changedAvatar() {
     return avatar.emoji != initial.emoji || avatar.palette != initial.palette || avatar.shape != initial.shape ? avatar : nil
 }
 
-on submit(id) {
+func saveAgent() {
     if trim(name) == "" { ui.shake("name") } else if trim(instructions) == "" { ui.shake("instructions") } else if !saving {
         saving = true
         ai.saveAgent("saved", agentId, trim(name), trim(instructions), changedAvatar())
     }
 }
-on open(id) {
-    if trim(name) == "" { ui.shake("name") } else if trim(instructions) == "" { ui.shake("instructions") } else if !saving {
-        saving = true
-        ai.saveAgent("saved", agentId, trim(name), trim(instructions), changedAvatar())
-    }
-}
+on submit(id) { saveAgent() }
+on open(id) { saveAgent() }
 on saved(error, agent) {
     saving = false
     let message = assistantErrorText(error)
@@ -63,17 +59,17 @@ SettingsPage(sections: [
             Avatar(image: "agentAvatar:\(avatar.emoji):\(avatar.palette):\(avatar.shape):1", size: 72)
             VStack(spacing: 16, alignment: .leading) {
             Wrap(6) {
-                for e in catalog key e {
+                for e in slice(catalog, 0, 64) key e {
                     AvatarCell(image: "agentAvatar:\(e):\(avatar.palette):\(avatar.shape):1", side: 30, chosen: e == avatar.emoji, label: e).onTap { emoji = e }
                 }
             }
             Wrap(6) {
-                for p in range(palettes) key p {
+                for p in slice(range(palettes), 0, 16) key p {
                     AvatarCell(image: "agentAvatar:\(avatar.emoji):\(p):\(avatar.shape):0", side: 26, chosen: p == avatar.palette, label: l10n("AIAgent.EditController.Color", p + 1)).onTap { palette = p }
                 }
             }
             Wrap(6) {
-                for s in range(shapes) key s {
+                for s in slice(range(shapes), 0, 16) key s {
                     AvatarCell(image: "agentAvatar:\(avatar.emoji):\(avatar.palette):\(s):0", side: 30, chosen: s == avatar.shape, label: l10n("AIAgent.EditController.Shape", s + 1)).onTap { shape = s }
                 }
             }

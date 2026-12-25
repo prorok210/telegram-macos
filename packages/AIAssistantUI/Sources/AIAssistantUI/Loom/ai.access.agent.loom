@@ -39,7 +39,7 @@ SettingsPage(sections: [
 ]) {
     slot section(s) { Card {
         ChoiceRow(id: "all", title: l10n("AIAssistant.SafetyController.AllChats"), on: count(access.folders) == 0, multiple: true).onTap { aiAccess.setFolders(key, []) }
-        for folder, i in folders key folder.id {
+        for folder, i in slice(folders, 0, 64) key folder.id {
             RowSeparator()
             ChoiceRow(id: folder.id, title: folder.title, on: folder.on, multiple: true).onTap {
                 folders[i].on = !folder.on

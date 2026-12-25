@@ -98,7 +98,7 @@ FormPage(sections: [
             Footer(text: l10n("AIAssistant.GroupController.LoadingAgents"))
         } else {
             Card {
-                for agent in agents key agent.id {
+                for agent in slice(agents, 0, 64) key agent.id {
                     let selected = contains(members, agent.id)
                     let lead = members[0] == agent.id
                     Row(id: "member.\(agent.id)", height: lead ? 48 : 40) {

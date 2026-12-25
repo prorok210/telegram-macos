@@ -56,6 +56,19 @@ on change(name) {
     }
 }
 
+component BubbleFace(id, visible, scale, stiffness, damping, faceDuration) {
+    ZStack(alignment: .center) {
+        ZStack(alignment: .center) {
+            content
+        }.frame(width: 56, height: 56)
+            .scale(scale)
+            .animation(mass: 1, stiffness: stiffness, damping: damping)
+    }.frame(width: 56, height: 56)
+        .opacity(visible ? 1 : 0)
+        .animation(duration: faceDuration, curve: "easeInOut")
+        .accessibility(role: "none").id(id)
+}
+
 if chatSurface {
     if chatFade != nil {
         ZStack { if soap != nil { AssistantSoapBubble(s: soap) } }
@@ -83,49 +96,21 @@ if chatSurface {
         .opacity(bubble.deform ? 1 : 0)
         .animation(duration: bubble.deform ? 0.08 : 0.2, curve: "linear")
         .id("disc")
-    ZStack(alignment: .center) {
-        ZStack(alignment: .center) {
-            SymbolIcon(name: "sparkles", ink: "text", size: 22, weight: "semibold")
-        }.frame(width: 56, height: 56)
-            .scale(face == Face.sparkles ? 1 : 0.4)
-            .animation(mass: 1, stiffness: stiffness, damping: damping)
-    }.frame(width: 56, height: 56)
-        .opacity(face == Face.sparkles ? 1 : 0)
-        .animation(duration: faceDuration, curve: "easeInOut")
-        .accessibility(role: "none").id("icon")
-    ZStack(alignment: .center) {
-        ZStack(alignment: .center) {
-            Surface(role: .plain, shape: .capsule) { Media("bubble.avatar").frame(width: 40, height: 40) }.clip()
-        }.frame(width: 56, height: 56)
-            .scale(face == Face.avatar ? 1 : 0.4)
-            .animation(mass: 1, stiffness: stiffness, damping: damping)
-    }.frame(width: 56, height: 56)
-        .opacity(face == Face.avatar ? 1 : 0)
-        .animation(duration: faceDuration, curve: "easeInOut")
-        .accessibility(role: "none").id("avatar")
-    ZStack(alignment: .center) {
-        ZStack(alignment: .center) {
-            SymbolIcon(name: "arrowshape.turn.up.left.fill", ink: "text", size: 22, weight: "semibold")
-                .keyframes(scale: bubble.eagerness == 2 ? [1, 1.12, 1] : [], times: [0, 0.5, 1], duration: 1.2, delay: 0.35, repeat: true, curve: "easeInOut")
-        }.frame(width: 56, height: 56)
-            .scale(face == Face.reply ? 1 : 0.4)
-            .animation(mass: 1, stiffness: stiffness, damping: damping)
-    }.frame(width: 56, height: 56)
-        .opacity(face == Face.reply ? 1 : 0)
-        .animation(duration: faceDuration, curve: "easeInOut")
-        .accessibility(role: "none").id("reply")
-    ZStack(alignment: .center) {
-        ZStack(alignment: .center) {
-            if (bubble.busySlot ?? 0) > 0 {
-                Media("bubble.busy:\(bubble.busySlot)").frame(width: 48, height: 48).id("busy-\(bubble.busySlot)")
-            }
-        }.frame(width: 56, height: 56)
-            .scale(face == Face.reply ? 0.6 : 1)
-            .animation(mass: 1, stiffness: stiffness, damping: damping)
-    }.frame(width: 56, height: 56)
-        .opacity(face == Face.busy || bubble.busyHold ? 1 : 0)
-        .animation(duration: faceDuration, curve: "easeInOut")
-        .accessibility(role: "none").id("busyFace")
+    BubbleFace(id: "icon", visible: face == Face.sparkles, scale: face == Face.sparkles ? 1 : 0.4, stiffness: stiffness, damping: damping, faceDuration: faceDuration) {
+        SymbolIcon(name: "sparkles", ink: "text", size: 22, weight: "semibold")
+    }
+    BubbleFace(id: "avatar", visible: face == Face.avatar, scale: face == Face.avatar ? 1 : 0.4, stiffness: stiffness, damping: damping, faceDuration: faceDuration) {
+        Surface(role: .plain, shape: .capsule) { Media("bubble.avatar").frame(width: 40, height: 40) }.clip()
+    }
+    BubbleFace(id: "reply", visible: face == Face.reply, scale: face == Face.reply ? 1 : 0.4, stiffness: stiffness, damping: damping, faceDuration: faceDuration) {
+        SymbolIcon(name: "arrowshape.turn.up.left.fill", ink: "text", size: 22, weight: "semibold")
+            .keyframes(scale: bubble.eagerness == 2 ? [1, 1.12, 1] : [], times: [0, 0.5, 1], duration: 1.2, delay: 0.35, repeat: true, curve: "easeInOut")
+    }
+    BubbleFace(id: "busyFace", visible: face == Face.busy || bubble.busyHold, scale: face == Face.reply ? 0.6 : 1, stiffness: stiffness, damping: damping, faceDuration: faceDuration) {
+        if (bubble.busySlot ?? 0) > 0 {
+            Media("bubble.busy:\(bubble.busySlot)").frame(width: 48, height: 48).id("busy-\(bubble.busySlot)")
+        }
+    }
     let turn = bubble.duckTurn
     ZStack(alignment: .center) {
         if bubble.frost != "" {
