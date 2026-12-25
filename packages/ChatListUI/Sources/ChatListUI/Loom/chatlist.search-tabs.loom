@@ -119,7 +119,7 @@ SearchTabsReveal(entering: entering, leaving: leaving,
         ZStack(alignment: .bottomLeading) {
             Separator()
             ScrollView(.horizontal, reveal: "search-tab." + selected, justify: .center, wheel: "horizontal") {
-                for tab in titles() key tab.id {
+                for tab in slice(titles(), 0, 32) key tab.id {
                     SearchTabSurface(selected: tab.id == selected) {
                         SearchTabLabel(title: tab.title, selected: tab.id == selected)
                             .padding(h: 10).frame(height: 40).margin(top: -10)

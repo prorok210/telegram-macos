@@ -100,9 +100,9 @@ component Cell(item, active) {
 ZStack(alignment: .topLeading) {
     ChatSwitcherPanel {
         VStack(spacing: 0, alignment: .leading) {
-            for row in rows() key row {
+            for row in slice(rows(), 0, 2) key row {
                 HStack(spacing: 0) {
-                    for item in rowItems(row) key item.id {
+                    for item in slice(rowItems(row), 0, 4) key item.id {
                         Cell(item: item, active: item.index == selected)
                     }
                 }

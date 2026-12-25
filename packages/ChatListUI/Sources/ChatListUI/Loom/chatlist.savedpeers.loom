@@ -13,6 +13,7 @@ import navigate
 import app
 import ui
 import "./chatlist.saved-peer.view.loom"
+import "./chatlist.shared.loom"
 
 state data = ["ready": false, "items": []] from savedMessages.list()
 state search = ["active": false, "query": "", "responder": false]
@@ -22,10 +23,6 @@ state matches = ["query": "", "items": []] from savedMessages.search(search.quer
 state marks = [] from peers.get(map(matches.items, "id"))
 state menuId = ""
 state deleteId = ""
-
-func moved(items, from, to) = from < to
-    ? slice(items, 0, from) + slice(items, from + 1, to + 1) + [items[from]] + slice(items, to + 1, count(items))
-    : slice(items, 0, to) + [items[from]] + slice(items, to, from) + slice(items, from + 1, count(items))
 
 func isMyNotes(chat) = chat.id == data.accountPeerId
 
@@ -49,14 +46,14 @@ func searchTitle(peer) {
 }
 
 func menuItems(chat) = filter([
-    data.privateSpace ? ["title": l10n("HiddenChats.ShowInMainList"), "id": "unhide", "icon": "menu_show"] : nil,
-    data.privateSpace ? ["separator": true] : nil,
-    isMyNotes(chat) ? ["title": l10n("Account.OpenInWindow"), "id": "window", "icon": "menu_open_with"] : nil,
-    isMyNotes(chat) ? ["separator": true] : nil,
-    ["title": l10n(chat.pinned ? "ChatList.Context.Unpin" : "ChatList.Context.Pin"), "id": "pin", "icon": chat.pinned ? "menu_unpin" : "menu_pin"],
-    ["title": l10n("ChatList.Context.Preview"), "id": "preview", "icon": "menu_eye"],
-    ["separator": true],
-    ["title": l10n("ChatList.Context.Delete"), "id": "delete", "icon": "menu_delete", "destructive": true]
+    data.privateSpace ? chatMenuEntry(l10n("HiddenChats.ShowInMainList"), "unhide", "menu_show") : nil,
+    data.privateSpace ? chatMenuSep() : nil,
+    isMyNotes(chat) ? chatMenuEntry(l10n("Account.OpenInWindow"), "window", "menu_open_with") : nil,
+    isMyNotes(chat) ? chatMenuSep() : nil,
+    chatMenuEntry(l10n(chat.pinned ? "ChatList.Context.Unpin" : "ChatList.Context.Pin"), "pin", chat.pinned ? "menu_unpin" : "menu_pin"),
+    chatMenuEntry(l10n("ChatList.Context.Preview"), "preview", "menu_eye"),
+    chatMenuSep(),
+    chatMenuDanger(l10n("ChatList.Context.Delete"), "delete", "menu_delete")
 ], item => item != nil)
 
 on menu(id) {
@@ -107,7 +104,7 @@ on reorder(from, to) {
     let items = reverse(data.items)
     let pinned = filterEq(items, "pinned", true)
     if from != to && from >= 0 && to >= 0 && from < count(pinned) && to < count(pinned) {
-        let reordered = moved(pinned, from, to)
+        let reordered = chatListMoved(pinned, from, to)
         data.items = reverse(reordered + filterEq(items, "pinned", false))
         savedMessages.reorder(map(reordered, "id"))
     }
@@ -152,7 +149,7 @@ if search.query != "" && matches.query != "" {
         List(spacing: 0) {
             if count(pinned) > 0 {
                 VStack(spacing: 0) {
-                    for chat in pinned key chat.id { SavedChat(chat: chat) }
+                    for chat in slice(pinned, 0, 64) key chat.id { SavedChat(chat: chat) }
                         .onMove { emit("reorder", from, to) }
                 }.fillWidth()
             }

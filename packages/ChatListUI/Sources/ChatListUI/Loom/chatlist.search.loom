@@ -117,35 +117,25 @@ on invalidate(keepVisible) {
     }
 }
 
-on toggleReveal(section, snapshot) {
-    if section == "globalPeers" {
-        revealed = !revealed
-    } else {
-        channelsRevealed = !channelsRevealed
-    }
+func commitSearchMutation(snapshot) {
     if snapshot != nil {
         evalSnapshot(snapshot, false)
-        return
-    }
-    if raw != nil {
+    } else if raw != nil {
         rebuildResults(false)
         emit("resultsChanged")
     }
 }
 
+on toggleReveal(section, snapshot) {
+    if section == "globalPeers" { revealed = !revealed }
+    else { channelsRevealed = !channelsRevealed }
+    commitSearchMutation(snapshot)
+}
+
 on excludeAd(adId, all, snapshot) {
     if all { excludeAllAds = true }
-    if (adId ?? "") != "" && !contains(excludedAds, adId) {
-        excludedAds.append(adId)
-    }
-    if snapshot != nil {
-        evalSnapshot(snapshot, false)
-        return
-    }
-    if raw != nil {
-        rebuildResults(false)
-        emit("resultsChanged")
-    }
+    if (adId ?? "") != "" && !contains(excludedAds, adId) { excludedAds.append(adId) }
+    commitSearchMutation(snapshot)
 }
 
 on searchMenuPick(id) { emit("searchMenuSelection", id) }
@@ -312,7 +302,7 @@ component MessageResultCaptions(row, active) {
         ZStack(alignment: .topLeading) { Photo(row, row.inset < 70 ? 30 : 50, active: active) }
             .margin(leading: row.inset < 70 ? 12 : 10, top: row.inset < 70 ? 15 : 10)
         if row.secret != nil {
-            Icon(name: active ? "icon.chatListSecretActive" : "icon.chatListSecret")
+            marks.SecretIcon(active: active)
                 .frame(width: row.secret.width, height: row.secret.height)
                 .margin(leading: row.inset, top: 12).accessibility(role: "none")
         }
@@ -341,9 +331,7 @@ component MessageResultCaptions(row, active) {
                 .lineLimit(1).frame(maxWidth: row.authorWidth)
                 .margin(leading: row.inset, top: row.authorTop)
             if (row.forum ?? "") != "" {
-                ZStack(alignment: .leading) { Icon(name: active ? "icon.chatListTopicArrowActive" : "icon.chatListTopicArrow") }
-                    .frame(width: 8, height: 18).accessibility(role: "none")
-                    .margin(leading: row.inset + row.authorWidth + 2, top: row.authorTop)
+                marks.TopicArrow(active: active).margin(leading: row.inset + row.authorWidth + 2, top: row.authorTop)
                 ChatListText(text: row.forum, role: .senderSearch, active: active, smooth: smoothText)
                     .lineLimit(1).frame(maxWidth: row.forumWidth)
                     .margin(leading: row.inset + row.authorWidth + 12, top: row.authorTop)
@@ -376,7 +364,7 @@ component DialogMessageResult(row, active) {
         ZStack(alignment: .topLeading) { Photo(row, size, active: active) }.margin(leading: 10, top: floor((row.height - size) / 2))
         VStack(spacing: textTop - titleTop - 17, alignment: .leading) {
             HStack(spacing: 0, alignment: .center) {
-                if row.secret != nil { Icon(name: active ? "icon.chatListSecretActive" : "icon.chatListSecret").margin(trailing: 2).accessibility(role: "none") }
+                if row.secret != nil { marks.SecretIcon(active: active).margin(trailing: 2).accessibility(role: "none") }
                 marks.TypeGlyph(kind: row.peerKind ?? "", active: active)
                 ChatListDenseTitle(text: row.title ?? "", nameSize: tokens.chatNameFontSize ?? 0, active: active, ink: row.secret.titleColor ?? "text").lineLimit(1)
                 if hasPeerMark(row) { ZStack { PeerMark(row, active) }.margin(leading: 3) }
@@ -388,8 +376,7 @@ component DialogMessageResult(row, active) {
                 if row.author != nil {
                     ChatListRichText(spans: row.author, role: .sender, active: active).lineLimit(1).frame(maxWidth: 160)
                     if (row.forum ?? "") != "" {
-                        ZStack(alignment: .leading) { Icon(name: active ? "icon.chatListTopicArrowActive" : "icon.chatListTopicArrow") }
-                            .frame(width: 8, height: 18).margin(leading: 2, trailing: 2).accessibility(role: "none")
+                        marks.TopicArrow(active: active).margin(leading: 2, trailing: 2)
                         ChatListText(text: row.forum, role: .sender, active: active).lineLimit(1).frame(maxWidth: 120)
                     }
                     ChatListText(text: ":", role: .sender, active: active).margin(trailing: 4)
@@ -588,7 +575,7 @@ component SearchContent(row, active, lit) {
         let status = l10n("HashtagSearch.StoriesFoundInfo", row.query ?? "")
         RowSurface(active: active, filled: lit, variant: .storySearch) {
             HStack(spacing: -8) {
-                for avatar in row.storyAvatars key avatar { Avatar(image: avatar, size: 28).accessibility(role: "none") }
+                for avatar in slice(row.storyAvatars, 0, 16) key avatar { Avatar(image: avatar, size: 28).accessibility(role: "none") }
             }
             VStack(spacing: 0) {
                 ChatListText(text: title, role: .titleSmall, active: active).lineLimit(1)

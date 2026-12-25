@@ -5,6 +5,7 @@ meta tableRowPointerActivation = true
 meta button = "Contacts.AddContact"
 meta cancelButton = "Navigation.Close"
 
+import "./chatlist.shared.loom"
 import app
 import chats
 import contacts
@@ -86,7 +87,7 @@ func contactStatus(p) {
     return presence.status(["kind": kind, "until": p.at ?? 0, "lastActivity": p.at ?? 0], data.now + minute * 60, data.timeDifference ?? 0)
 }
 
-func contactMarkWidth(peer) = 16 + (peer.scam || peer.fake ? 20 : 0) + (peer.verified && peer.hasEmojiStatus ? 18 : 0)
+func contactMarkWidth(peer) = chatPeerMarkWidth(peer.scam, peer.fake, peer.verified, peer.hasEmojiStatus)
 
 component ContactRow(peer, divider) {
     let status = contactStatus(peer.presence)

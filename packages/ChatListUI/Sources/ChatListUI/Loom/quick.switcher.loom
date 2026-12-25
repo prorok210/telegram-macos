@@ -10,6 +10,7 @@ meta analytics = mode == "accounts" ? "macos.account_switcher" : "macos.quick_sw
 requires account
 meta ready = "list"
 
+import "./chatlist.shared.loom"
 import ui
 import peers
 import chats
@@ -43,7 +44,7 @@ func peerItem(p, separator) {
     let saved = mode == "quick" && p.isSelf
     return [...p, "kind": "peer", "separator": separator, "saved": saved, "avatar": saved ? p.savedAvatar : p.avatar,
         "mark": !saved && hasMark(p) ? "peerStatus:\(p.peerId)" : "",
-        "markWidth": 16 + (p.isScam || p.isFake ? 20 : 0) + (p.isVerified && p.hasEmojiStatus ? 18 : 0),
+        "markWidth": chatPeerMarkWidth(p.isScam, p.isFake, p.isVerified, p.hasEmojiStatus),
         "leftMark": !saved && p.hasVerificationIcon ? "peerStatus:\(p.peerId):left" : ""]
 }
 func listItems() {
@@ -118,24 +119,19 @@ on move(delta) {
     }
 }
 
+func setHighlighted(id) {
+    if inForum() { topicHighlighted = id }
+    else { highlighted = id }
+}
+
 on highlight(id, edge) {
-    if inForum() {
-        topicHighlighted = id
-    } else {
-        highlighted = id
-    }
-    if edge != "" {
-        ui.revealMinimal(rowId(id), edge)
-    }
+    setHighlighted(id)
+    if edge != "" { ui.revealMinimal(rowId(id), edge) }
 }
 
 on pick(id, pane) {
     if pane == (inForum() ? "topics" : "peers") {
-        if inForum() {
-            topicHighlighted = id
-        } else {
-            highlighted = id
-        }
+        setHighlighted(id)
         emit("activate", id)
     } else if pane == "topics" {
         emit("activate", current())
@@ -194,23 +190,21 @@ on leaveForum() {
     }
 }
 
+component PeerMarkSlot(mark, width, selected) {
+    ZStack {
+        if slide != "in" { Media(selected ? "\(mark):selected" : mark).fillWidth().fillHeight() }
+    }.frame(width: width, height: 16)
+}
+
 component PeerItem(item, selected) {
     let title = item.saved ? l10n("Peer.SavedMessages") : item.title
     QuickSwitcherRow(selected: selected, alignment: "bottom") {
         HStack(spacing: 0) {
             Avatar(image: item.avatar, size: 30)
             HStack(spacing: 0, alignment: .top) {
-                if item.leftMark != "" {
-                    ZStack {
-                        if slide != "in" { Media(selected ? "\(item.leftMark):selected" : item.leftMark).fillWidth().fillHeight() }
-                    }.frame(width: 16, height: 16).margin(top: 1, trailing: 2)
-                }
+                if item.leftMark != "" { PeerMarkSlot(mark: item.leftMark, width: 16, selected: selected).margin(top: 1, trailing: 2) }
                 Label(text: title, role: .headline, tone: selected ? "onAccent" : (item.secret ? "accent" : "primary")).lineLimit(1)
-                if item.mark != "" {
-                    ZStack {
-                        if slide != "in" { Media(selected ? "\(item.mark):selected" : item.mark).fillWidth().fillHeight() }
-                    }.frame(width: item.markWidth, height: 16).margin(leading: 2, top: 1)
-                }
+                if item.mark != "" { PeerMarkSlot(mark: item.mark, width: item.markWidth, selected: selected).margin(leading: 2, top: 1) }
             }.padding(leading: 10)
             Spacer()
             if forum == item.id && !inForum() { RowSpinner(color: selected ? "accentText" : "grayIcon") }
