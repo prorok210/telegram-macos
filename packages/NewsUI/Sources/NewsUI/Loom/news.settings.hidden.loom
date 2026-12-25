@@ -49,7 +49,7 @@ on hiddenResult(peerId, hidden, error) {
     if error == nil && !hidden {
         items = filter(items, i => i.peerId != peerId)
     } else if error != nil {
-        ui.info(l10n(error == "limit" ? "News.Settings.HideLimit" : "UnknownError"))
+        ui.info(error == "limit" ? l10n("News.Settings.HideLimit") : l10n("UnknownError"))
     }
 }
 
