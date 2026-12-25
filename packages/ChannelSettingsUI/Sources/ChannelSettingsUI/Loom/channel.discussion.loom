@@ -54,6 +54,9 @@ func confirmPeer(peer, fallbackId, fallbackTitle) = [
     "addressName": peer != nil && peer.username != "" ? peer.username : nil
 ]
 
+func clearSearch() { searching = false; query = "" }
+func beginLink(target, channel, group, visible) { updating = true; linking = target; emit("link", channel, group, visible) }
+
 on change(name) {
     if name == "currentPeer" && currentPeer != nil {
         isChannel = currentPeer.kind == "channel"
@@ -62,10 +65,7 @@ on change(name) {
     }
     bar["hidden"] = !canSearch()
     if name == "linked" && linked.id != "" { retry = nil }
-    if !canSearch() && searching {
-        searching = false
-        query = ""
-    }
+    if !canSearch() && searching { clearSearch() }
 }
 
 on boxMenu() { emit("rightButton") }
@@ -76,14 +76,11 @@ on rightButton() {
     }
 }
 
-on search(text) {
-    query = text
-}
+on search(text) { query = text }
 
 on key(name) {
     if name == "search" && canSearch() {
-        searching = !searching
-        query = ""
+        emit("rightButton")
     } else if name == "delete" && linked != nil && linked.id != "" && canUnlink() {
         emit("askUnlink")
     } else if name == "return" && isChannel && linked != nil && linked.id == "" && searchQuery() != "" {
@@ -138,28 +135,18 @@ on askUnlink() {
 
 on unlinkAccepted() {
     if !updating && unlinkTarget != "" && unlinkTarget == linked.id && (!isChannel || canUnlink()) {
-        updating = true
-        linking = "unlink"
-        emit("link", linked.channel ? linked.id : peerId, "", false)
+        beginLink("unlink", linked.channel ? linked.id : peerId, "", false)
     }
     unlinkTarget = ""
 }
 
 on linkAccepted(group) {
-    if !updating && isChannel && linked.id == "" {
-        updating = true
-        linking = group
-        emit("link", peerId, group, false)
-    }
+    if !updating && isChannel && linked.id == "" { beginLink(group, peerId, group, false) }
 }
 
 on groupCreated(group) {
     navigate.back()
-    if !updating && isChannel && linked.id == "" {
-        updating = true
-        linking = "create"
-        emit("link", peerId, group, false)
-    }
+    if !updating && isChannel && linked.id == "" { beginLink("create", peerId, group, false) }
 }
 
 on link(channel, group, visible) {
@@ -177,11 +164,8 @@ on linkFinished(result, channel, group) {
     linking = ""
     retry = nil
     if result == "applied" || result == "unchanged" {
-        searching = false
-        query = ""
-        if result == "applied" && group == "" && !isChannel {
-            ui.done()
-        }
+        clearSearch()
+        if result == "applied" && group == "" && !isChannel { ui.done() }
     } else if result == "privateHistory" {
         if isChannel && linked.id == "" {
             retry = ["channel": channel, "group": group, "row": row]
@@ -200,9 +184,7 @@ on historyAccepted() {
     if retry != nil && !updating {
         let request = retry
         retry = nil
-        updating = true
-        linking = request.row
-        emit("link", request.channel, request.group, true)
+        beginLink(request.row, request.channel, request.group, true)
     }
 }
 
