@@ -8,6 +8,7 @@ extension AppHooks {
         PremiumLoomScreens.register()
         PremiumAppActions.installLimit()
         StarsLoomScreens.register()
+        AppActions.register(.starsGiftTransferBlockchainOption) { makeGiftBlockchainTransferOption(context: $0, window: $1.0, gift: $1.1, reference: $1.2, analyticsContext: $1.4) }
         AppActions.register(.starsOpenMarketplaceWallet) { $0.showStars(currency: .ton, in: $1) }
         AppActions.register(.starsCanManageOnchainGift) { _, _ in false }
         AppActions.register(.starsCanMakeOnchainGiftOffer) { _, _ in false }

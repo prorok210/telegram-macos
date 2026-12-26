@@ -28,5 +28,6 @@ public extension AppHooks {
             }
         }
         ChatHistoryUIHooks.messageNewReactions = { $0.newReactions(with: $1, isTags: $2) }
+        ChatHistoryUIHooks.checkForUpdates = { AppLinks.shared?.update(true) }
     }
 }

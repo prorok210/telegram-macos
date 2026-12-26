@@ -25,4 +25,8 @@ func installChatUIHooks() {
         guard #available(macOS 10.15, *), let context = context as? AccountContext else { complete(.failure(.notAllowed)); return }
         openWidgetWallet(context: context, message: message, call: call.checked) { complete($0.map(WidgetRequestAnswer.init(result:))) }
     }
+    HTMLWidgetWallet.openProfile = { context, bot, call, complete in
+        guard #available(macOS 10.15, *), let context = context as? AccountContext else { complete(.failure(.notAllowed)); return }
+        openProfileWidgetWallet(context: context, bot: bot, call: call.checked) { complete($0.map(WidgetRequestAnswer.init(result:))) }
+    }
 }

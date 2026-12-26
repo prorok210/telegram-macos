@@ -1,14 +1,19 @@
 import AppAnalytics
 import AvatarEditorUI
 import CallsUI
+import ChatCore
 import ChatHistoryModel
 import ChatListUI
+import ChatModeTypes
 import ChatUI
 import FeatureScreensUI
 import Foundation
 import GroupCallScreenUI
+import HostedRows
+import HTMLBubbles
 import InputDataUI
 import InviteLinksUI
+import Localization
 import LoomUI
 import PeerInfoUI
 import PeerMediaUI
@@ -24,6 +29,7 @@ import TelegramCore
 import TelegramEngineBackend
 import TelegramHelpers
 import TelegramLinks
+import TelegramTheme
 import TelegramUtils
 
 extension PeerMediaPhotosPage: @retroactive PeerInfoMediaPhotosSearchable {}
@@ -52,6 +58,7 @@ public extension AppHooks {
         PeerInfoUIHooks.showAvatarConstructor = { context, photo, video in
             presentAvatarConstructor(context: context) { makeAvatarVideo($0, updatePhoto: photo, updateVideo: { video($0 |> map(profileVideoAvatarState)) }) }
         }
+        PeerInfoUIHooks.makeBotProfileWidgetRow = PeerInfoBotProfileWidgetRowItem.init
         PeerInfoUIHooks.install()
         register(.peerInfoMakeInviteLinksManager, or: nil) { context, peerId in
             let store = InviteLinkStore.shared(context, peerId)
@@ -128,4 +135,83 @@ private func storyMediaHex(_ color: PlatformColor) -> String {
     let rgb = color.sRGB
     let r = Int((rgb.redComponent * 255).rounded()), g = Int((rgb.greenComponent * 255).rounded()), b = Int((rgb.blueComponent * 255).rounded()), a = Int((rgb.alphaComponent * 255).rounded())
     return String(format: "#%02x%02x%02x%02x", r, g, b, a)
+}
+
+private final class PeerInfoBotProfileWidgetRowItem: HostedRowItem, HTMLTwidgetRow, PeerInfoBotProfileWidgetRow {
+    let state: HTMLBubbleState
+    let appearance: HTMLBubbleAppearance
+    let context: any AccountContextProtocol
+    let peer: TelegramUser
+    private let linkHandler: BotProfileWidgetLinkHandler
+    private(set) var renderWidth: CGFloat = 0
+    private let contentHeight: BotProfileWidgetHeight
+    private var viewportHeight: CGFloat?
+    private var widget: HTMLInteractiveBubble?
+
+    init(_ initialSize: CGSize, stableId: AnyHashable, context: any AccountContextProtocol, peer: TelegramUser, widget: BotProfileWidget, openPeer: @escaping (PeerId, Bool, MessageId?, ChatInitialAction?) -> Void) {
+        self.context = context
+        self.peer = peer
+        linkHandler = BotProfileWidgetLinkHandler(context: context, peer: peer, openPeer: openPeer)
+        let widgetContext = HTMLWidgetContext(botProfilePeerId: peer.id, accountPeerId: context.peerId, basePath: context.account.basePath, locale: appCurrentLanguage.languageCode, canQuery: widget.canQuery, backgroundQuery: widget.backgroundQuery, viewer: context.myPeer as? TelegramUser, isPremium: context.isPremium, walletAvailable: ChatNavigationHooks.widgetWalletAvailable(context))
+        let state = HTMLWidgetStore.shared.profileState(widget: widget, context: widgetContext, viewportHeight: BotProfileWidgetPolicy.viewportHeight(profileHeight: initialSize.height), contentSafeAreaTop: BotProfileWidgetPolicy.contentSafeAreaTop)
+        let appearance = HTMLBubbleStyle.appearance(theme: theme, incoming: true)
+        (self.state, self.appearance) = (state, appearance)
+        contentHeight = BotProfileWidgetHeight(layout: { state.layout(width: $0, appearance: appearance).height }, observe: { handler in
+            let token = state.addObserver(handler)
+            return ActionDisposable { DispatchQueue.main.async { state.removeObserver(token) } }
+        })
+        super.init(initialSize, stableId: stableId)
+        _ = makeSize(initialSize.width)
+        state.installProfileHandlers(context: context, peer: peer, walletAvailable: ChatNavigationHooks.widgetWalletAvailable,
+                                     openLink: { [weak self] in self?.linkHandler.handle(.openLink($0)) },
+                                     openTelegramLink: { [weak self] in self?.linkHandler.handle(.openTelegramLink($0)) })
+        HTMLWidgetPublicData.shared.attachProfile(state: state, account: context.account, peers: context.engine.peers, botId: peer.id)
+    }
+
+    override var canBeAnchor: Bool { false }
+    var htmlTwidgetState: HTMLBubbleState { state }
+    var htmlTwidgetAppearance: HTMLBubbleAppearance { appearance }
+    var htmlTwidgetWidth: CGFloat { renderWidth }
+    override var height: CGFloat { max(contentHeight.value, 1) }
+    override var accessibilityLabel: String? { peer.displayTitle }
+
+    override func ownerDidUpdate() {
+        super.ownerDidUpdate()
+        if owner != nil { contentHeight.attach(self) }
+    }
+
+    override func makeSize(_ width: CGFloat, oldWidth: CGFloat = 0) -> Bool {
+        let result = super.makeSize(width, oldWidth: oldWidth)
+        renderWidth = floor(max(width, 40))
+        _ = state.prepareTwidget(appearance: appearance, width: renderWidth, wait: 0.025)
+        contentHeight.measure(width: renderWidth)
+        return result
+    }
+
+    func updateViewport(height: CGFloat) {
+        if let viewportHeight, abs(height - viewportHeight) <= 0.5 { return }
+        viewportHeight = height
+        state.configureProfilePage(viewportHeight: height, contentSafeAreaTop: BotProfileWidgetPolicy.contentSafeAreaTop)
+        contentHeight.contentDidChange()
+    }
+
+    func mountWidget() -> LoomNativeControl? {
+        guard let bubble = HTMLInteractiveBubble() else { return nil }
+        bind(bubble)
+        return LoomDocumentModalView.HostedControl(view: bubble.view)
+    }
+
+    func refreshWidget() { widget?.update(state: state, appearance: appearance, maxWidth: renderWidth) }
+
+    func adoptWidget(from previous: PeerInfoBotProfileWidgetRow) {
+        guard let previous = previous as? PeerInfoBotProfileWidgetRowItem, previous !== self, let bubble = previous.widget else { return }
+        previous.widget = nil
+        bind(bubble)
+    }
+
+    private func bind(_ bubble: HTMLInteractiveBubble) {
+        widget = bubble
+        bubble.onContentChanged = { [weak self] _, _ in self?.contentHeight.contentDidChange() }
+        refreshWidget()
+    }
 }

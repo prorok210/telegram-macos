@@ -50,6 +50,17 @@ final class WidgetContentSafeAreaTests: WidgetTestCase {
         XCTAssertEqual(bubble.options.contentSafeArea, WidgetContentSafeArea(bottom: 24, cornerRight: 69))
     }
 
+    func testProfilePageConvenienceAppliesTopSafeAreaAndResetsOuterSafeArea() {
+        let state = HTMLBubbleState(html: "<p>profile</p>", outgoing: false, engine: .twidget)
+        state.isProfilePage = true
+        let appearance = HTMLBubbleAppearance(key: "profile-convenience", css: "", dark: false, incoming: true)
+        let bubble = state.twidgetBubble(appearance: appearance, width: 390)
+        state.configureProfilePage(viewportHeight: 620, contentSafeAreaTop: 48)
+        XCTAssertEqual(bubble.options.viewportHeight, 620)
+        XCTAssertEqual(bubble.options.safeArea, WidgetSafeArea())
+        XCTAssertEqual(bubble.options.contentSafeArea, WidgetContentSafeArea(top: 48))
+    }
+
     private func afterQueuedUpdate(_ update: @escaping () -> Void, replace: () -> Void) {
         XCTAssertTrue(Thread.isMainThread)
         let queued = DispatchSemaphore(value: 0)
