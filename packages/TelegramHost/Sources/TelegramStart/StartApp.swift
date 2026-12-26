@@ -47,6 +47,7 @@ final class StartApp {
     private let signInDissolve = SignInDissolve()
     private let screenSigner: LoomOverrideSigner
     private var memory: MemoryPressureMonitor?
+    private var renderingVisibility: RenderingVisibility?
     private var presence: AccountPresence?
     private let spotlights = SpotlightAccounts()
     private var requestedChat: SpotlightIdentifier?
@@ -184,6 +185,7 @@ final class StartApp {
         subscriptions.add((accounts.states |> deliverOnMainQueue).start(next: { [spotlights] in spotlights.show($0.accounts.map { $0.1 }, thumbnail: PlatformImage(theme.icons[.appUpdate])) }))
         Platform.current.searchIndex.onRequest = { [weak self] in self?.open($0) }
         memory = MemoryPressureMonitor(accounts: { [weak shared] in shared })
+        renderingVisibility = RenderingVisibility()
         accounts.start()
         Queue.concurrentBackgroundQueue().async { [path = folder.url.path, warn] in
             if !recordProfileDataFormat(rootPath: path) { warn("The format of the data in \(path) can't be recorded") }
